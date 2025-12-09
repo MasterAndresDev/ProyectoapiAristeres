@@ -1,22 +1,217 @@
 openapi: 3.1.1
 info:
-  title: API First
+  title: API de Usuarios
   version: 1.0.0
-  description: API First is a simple API that allows you to get the current time.
+  description: >
+    API para la gestión de usuarios con validación automática mediante
+    express-openapi-validator y documentación Swagger.
+
 servers:
   - url: http://localhost:3000
+
 paths:
   /hello:
     get:
-      summary: Hello World
+      summary: Saludo simple
       responses:
         "200":
-          description: A successful response
+          description: Saludo exitoso
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/HelloResponse"
+
+  /bye:
+    get:
+      summary: Despedida simple
+      responses:
+        "200":
+          description: Despedida exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ByeResponse"
+
+  /users:
+    get:
+      summary: Obtener lista completa de usuarios
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, text] # Dos formatos soportados
+            default: json
+      responses:
+        "200":
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+            text/plain:
+              schema:
+                type: string
+
+    post:
+      summary: Crear un nuevo usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Usuario creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Datos inválidos o email duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{id}:
+    get:
+      summary: Obtener un usuario por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, text]
+            default: json
+      responses:
+        "200":
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+            text/plain:
+              schema:
+                type: string
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put: # ← ACTUALIZADO: ahora PUT coincide con tu código
+      summary: Actualizar un usuario por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "200":
+          description: Usuario actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: ID inválido o email duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+# ============================================================
+#   Definición de Esquemas (Modelos)
+# ============================================================
+
 components:
   schemas:
     HelloResponse:
       type: object
+      properties:
+        message:
+          type: string
+
+    ByeResponse:
+      type: object
+      properties:
+        message:
+          type: string
+
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        age:
+          type: integer
+          minimum: 18
+          maximum: 120
+
+    UserInput:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        age:
+          type: integer
+          minimum: 18
+          maximum: 120
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: integer
